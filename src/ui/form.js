@@ -21,6 +21,7 @@ export function setupControls() {
 	const lonInput = document.getElementById('lon-input');
 	const cityOverrideInput = document.getElementById('city-override-input');
 	const countryOverrideInput = document.getElementById('country-override-input');
+	const coordsOverrideInput = document.getElementById('coords-override-input');
 	const cityFontSelect = document.getElementById('city-font-select');
 	const countryFontSelect = document.getElementById('country-font-select');
 	const coordsFontSelect = document.getElementById('coords-font-select');
@@ -65,8 +66,10 @@ export function setupControls() {
 	const markerSizeValue = document.getElementById('marker-size-value');
 
 	const overlayBgButtons = document.querySelectorAll('.overlay-bg-btn');
-	const overlaySizeButtons = document.querySelectorAll('.overlay-size-btn');
-	const overlaySizeGroup = document.getElementById('overlay-size-group');
+	const overlayScaleSlider = document.getElementById('overlay-scale-slider');
+	const overlayScaleLabel = document.getElementById('overlay-scale-label');
+	const dirLtr = document.getElementById('dir-ltr');
+	const dirRtl = document.getElementById('dir-rtl');
 	const customW = document.getElementById('custom-w');
 	const customH = document.getElementById('custom-h');
 	const presetBtns = document.querySelectorAll('.preset-btn');
@@ -309,16 +312,21 @@ export function setupControls() {
 	if (cityOverrideInput) {
 		cityOverrideInput.value = state.cityOverride || '';
 		cityOverrideInput.addEventListener('input', (e) => {
-			const v = e.target.value;
-			updateState({ cityOverride: v ? v.toUpperCase() : '' });
+			updateState({ cityOverride: e.target.value });
 		});
 	}
 
 	if (countryOverrideInput) {
 		countryOverrideInput.value = state.countryOverride || '';
 		countryOverrideInput.addEventListener('input', (e) => {
-			const v = e.target.value;
-			updateState({ countryOverride: v ? v.toUpperCase() : '' });
+			updateState({ countryOverride: e.target.value });
+		});
+	}
+
+	if (coordsOverrideInput) {
+		coordsOverrideInput.value = state.coordsOverride || '';
+		coordsOverrideInput.addEventListener('input', (e) => {
+			updateState({ coordsOverride: e.target.value });
 		});
 	}
 
@@ -366,7 +374,7 @@ export function setupControls() {
 	});
 
 	zoomSlider.addEventListener('input', (e) => {
-		const zoom = parseInt(e.target.value);
+		const zoom = parseFloat(e.target.value);
 		updateState({ zoom });
 		updateMapPosition(undefined, undefined, zoom);
 	});
@@ -426,25 +434,18 @@ export function setupControls() {
 		});
 	}
 
-	if (overlaySizeGroup && overlaySizeButtons) {
-		overlaySizeButtons.forEach(btn => {
-			btn.addEventListener('click', (e) => {
-				const size = btn.dataset.size;
-				if (size === 'none') {
-					updateState({ overlaySize: size, overlayBgType: 'none' });
-					overlayBgButtons.forEach(b => {
-						b.disabled = true;
-						b.classList.add('opacity-50', 'pointer-events-none');
-					});
-				} else {
-					updateState({ overlaySize: size });
-					overlayBgButtons.forEach(b => {
-						b.disabled = false;
-						b.classList.remove('opacity-50', 'pointer-events-none');
-					});
-				}
-			});
+	if (overlayScaleSlider) {
+		overlayScaleSlider.addEventListener('input', (e) => {
+			const val = parseInt(e.target.value);
+			updateState({ overlayScale: val });
 		});
+	}
+
+	if (dirLtr) {
+		dirLtr.addEventListener('click', () => updateState({ textDirection: 'ltr' }));
+	}
+	if (dirRtl) {
+		dirRtl.addEventListener('click', () => updateState({ textDirection: 'rtl' }));
 	}
 
 	presetBtns.forEach(btn => {
@@ -479,6 +480,7 @@ export function setupControls() {
 	return (currentState) => {
 		if (cityOverrideInput) cityOverrideInput.value = currentState.cityOverride || '';
 		if (countryOverrideInput) countryOverrideInput.value = currentState.countryOverride || '';
+		if (coordsOverrideInput) coordsOverrideInput.value = currentState.coordsOverride || '';
 		if (cityFontSelect) cityFontSelect.value = currentState.cityFont;
 		if (countryFontSelect) countryFontSelect.value = currentState.countryFont;
 		if (coordsFontSelect) coordsFontSelect.value = currentState.coordsFont;
@@ -486,7 +488,7 @@ export function setupControls() {
 		latInput.value = currentState.lat.toFixed(6);
 		lonInput.value = currentState.lon.toFixed(6);
 		zoomSlider.value = currentState.zoom;
-		zoomValue.textContent = currentState.zoom;
+		zoomValue.textContent = parseFloat(currentState.zoom).toFixed(1);
 
 		if (currentState.renderMode === 'tile') {
 			modeTile.className = 'flex-1 py-2 text-xs font-bold rounded-lg bg-accent text-white shadow-sm';
@@ -509,10 +511,24 @@ export function setupControls() {
 		artisticDesc.textContent = artisticTheme.description;
 
 		if (labelsToggle) labelsToggle.checked = !!currentState.showLabels;
+
+		const scale = currentState.overlayScale ?? 50;
+		if (overlayScaleSlider) overlayScaleSlider.value = scale;
+		if (overlayScaleLabel) {
+			let lbl = 'Medium';
+			if (scale === 0) lbl = 'Hidden';
+			else if (scale <= 25) lbl = 'XS';
+			else if (scale <= 45) lbl = 'Small';
+			else if (scale <= 60) lbl = 'Medium';
+			else if (scale <= 80) lbl = 'Large';
+			else lbl = 'XL';
+			overlayScaleLabel.textContent = lbl;
+		}
+
 		if (overlayBgButtons && overlayBgButtons.length) {
 			overlayBgButtons.forEach(b => {
 				const style = b.dataset.bg;
-				if (currentState.overlaySize === 'none') {
+				if (scale === 0) {
 					b.disabled = true;
 					b.classList.add('opacity-50', 'pointer-events-none');
 				} else {
@@ -528,17 +544,17 @@ export function setupControls() {
 				}
 			});
 		}
-		if (overlaySizeButtons && overlaySizeButtons.length) {
-			overlaySizeButtons.forEach(b => {
-				const s = b.dataset.size;
-				if (s === (currentState.overlaySize || 'medium')) {
-					b.classList.add('bg-accent', 'text-white');
-					b.classList.remove('bg-slate-50');
-				} else {
-					b.classList.remove('bg-accent', 'text-white');
-					b.classList.add('bg-slate-50');
-				}
-			});
+
+		const isRtl = currentState.textDirection === 'rtl';
+		if (dirLtr) {
+			dirLtr.className = isRtl
+				? 'px-3 py-1 text-[10px] font-bold rounded-md transition-all text-slate-500 hover:text-slate-900'
+				: 'px-3 py-1 text-[10px] font-bold rounded-md transition-all bg-accent text-white shadow-sm';
+		}
+		if (dirRtl) {
+			dirRtl.className = isRtl
+				? 'px-3 py-1 text-[10px] font-bold rounded-md transition-all bg-accent text-white shadow-sm'
+				: 'px-3 py-1 text-[10px] font-bold rounded-md transition-all text-slate-500 hover:text-slate-900';
 		}
 
 		if (customW) customW.value = currentState.width;
@@ -734,13 +750,37 @@ export function updatePreviewStyles(currentState) {
 		displayCountry.style.display = (displayCountry.textContent) ? 'block' : 'none';
 	}
 
-	displayCoords.textContent = formatCoords(currentState.lat, currentState.lon);
+	displayCoords.textContent = (currentState.coordsOverride && currentState.coordsOverride.length)
+		? currentState.coordsOverride
+		: formatCoords(currentState.lat, currentState.lon);
 	displayCoords.style.color = activeTheme.text || activeTheme.textColor;
 	displayCoords.style.fontFamily = currentState.coordsFont;
 
+	const overlayScaleVal = currentState.overlayScale ?? 50;
+	const overlayHidden = overlayScaleVal === 0;
+	const t = overlayScaleVal / 100;
+
+	// Apply RTL / LTR styles
+	const isRtl = currentState.textDirection === 'rtl';
+	[displayCity, displayCountry, displayCoords].forEach(el => {
+		if (!el) return;
+		if (isRtl) {
+			el.style.direction = 'rtl';
+			el.style.textTransform = 'none';
+			el.style.letterSpacing = '0';
+			el.style.paddingLeft = '0';
+			el.style.paddingRight = '0';
+		} else {
+			el.style.direction = '';
+			el.style.textTransform = '';
+			el.style.letterSpacing = '';
+			el.style.paddingLeft = '';
+			el.style.paddingRight = '';
+		}
+	});
+
 	if (overlay) {
-		const size = currentState.overlaySize || 'medium';
-		if (size === 'none') {
+		if (overlayHidden) {
 			overlay.style.display = 'none';
 			if (overlayBg) {
 				overlayBg.style.display = 'none';
@@ -755,22 +795,11 @@ export function updatePreviewStyles(currentState) {
 		} else {
 			overlay.style.display = '';
 			const isMobile = window.innerWidth < 768;
-			let pad = isMobile ? 24 : 48;
-			let citySize = isMobile ? 32 : 64;
-			let countrySize = isMobile ? 12 : 20;
-			let coordsSize = isMobile ? 10 : 16;
+			const pad    = Math.round((isMobile ? 8  : 12) + ((isMobile ? 40 : 80) - (isMobile ? 8  : 12)) * t);
+			const citySize    = Math.round((isMobile ? 16 : 24) + ((isMobile ? 60 : 96) - (isMobile ? 16 : 24)) * t);
+			const countrySize = Math.round((isMobile ?  8 : 10) + ((isMobile ? 16 : 24) - (isMobile ?  8 : 10)) * t);
+			const coordsSize  = Math.round((isMobile ?  7 :  8) + ((isMobile ? 14 : 20) - (isMobile ?  7 :  8)) * t);
 
-			if (size === 'small') {
-				pad = isMobile ? 12 : 24;
-				citySize = isMobile ? 24 : 40;
-				countrySize = isMobile ? 10 : 14;
-				coordsSize = isMobile ? 8 : 12;
-			} else if (size === 'large') {
-				pad = isMobile ? 40 : 80;
-				citySize = isMobile ? 48 : 96;
-				countrySize = isMobile ? 16 : 24;
-				coordsSize = isMobile ? 14 : 20;
-			}
 			overlay.style.padding = `${pad}px`;
 			displayCity.style.fontSize = `${citySize}px`;
 			if (displayCountry) displayCountry.style.fontSize = `${countrySize}px`;

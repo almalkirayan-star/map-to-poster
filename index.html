@@ -11,7 +11,7 @@
 	<link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
 	<link rel="preconnect" href="https://fonts.googleapis.com">
 	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-	<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Caveat:wght@400;700&family=Cormorant+Garamond:wght@600&family=Dancing+Script:wght@400;700&family=Inter:wght@400;700&family=Lora:wght@400;700&family=Merriweather:wght@400;700&family=Montserrat:wght@400;700&family=Open+Sans:wght@400;700&family=Outfit:wght@300;400;600;700&family=Playfair+Display:ital,wght@0,700;1,700&family=Raleway:wght@400;700&family=Roboto:wght@400;700&family=Source+Code+Pro:wght@400;700&display=swap" rel="stylesheet">
+	<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Caveat:wght@400;700&family=Cormorant+Garamond:wght@600&family=Dancing+Script:wght@400;700&family=Inter:wght@400;700&family=Lora:wght@400;700&family=Merriweather:wght@400;700&family=Montserrat:wght@400;700&family=Open+Sans:wght@400;700&family=Outfit:wght@300;400;600;700&family=Playfair+Display:ital,wght@0,700;1,700&family=Raleway:wght@400;700&family=Roboto:wght@400;700&family=Source+Code+Pro:wght@400;700&family=Amiri:wght@400;700&family=Cairo:wght@400;700&family=Tajawal:wght@400;700&family=Scheherazade+New:wght@400;700&family=Aref+Ruqaa:wght@400;700&family=Reem+Kufi:wght@400;700&family=Mirza:wght@400;700&family=El+Messiri:wght@400;700&family=Markazi+Text:wght@400;700&family=Noto+Naskh+Arabic:wght@400;700&display=swap" rel="stylesheet">
 
 	<style>
 		body {
@@ -92,16 +92,6 @@
 						<div id="search-results" class="absolute left-0 right-0 mt-2 bg-white border border-slate-200 rounded-2xl shadow-xl z-[100] hidden max-h-64 overflow-y-auto p-2 backdrop-blur-xl"></div>
 					</div>
 
-					<div class="mt-2 text-left">
-						<span class="label-sm">Override City Name</span>
-						<input type="text" id="city-override-input" placeholder="Leave blank to use search result" class="input-field mt-1" />
-					</div>
-
-					<div class="mt-2 text-left">
-						<span class="label-sm">Override Country Name</span>
-						<input type="text" id="country-override-input" placeholder="Leave blank to use search result" class="input-field mt-1" />
-					</div>
-
 					<div class="grid grid-cols-2 gap-3">
 						<div>
 							<span class="label-sm">Latitude</span>
@@ -176,17 +166,19 @@
 							<span class="label-sm mb-0">Perspective Zoom</span>
 							<span id="zoom-value" class="text-xs font-bold text-accent bg-accent-light px-2 py-0.5 rounded-full">12</span>
 						</div>
-						<input type="range" id="zoom-slider" min="1" max="18" step="1" class="w-full h-1.5 bg-slate-100 rounded-lg appearance-none cursor-pointer accent-accent" />
+						<input type="range" id="zoom-slider" min="1" max="18" step="0.1" class="w-full h-1.5 bg-slate-100 rounded-lg appearance-none cursor-pointer accent-accent" />
 					</div>
 
 					<div id="overlay-controls" class="mt-4 space-y-4">
 						<div>
-							<span class="label-sm">Overlay Size</span>
-							<div id="overlay-size-group" class="grid grid-cols-4 gap-2 w-full mt-1">
-								<button type="button" data-size="none" class="overlay-size-btn px-3 py-2 text-[10px] font-bold rounded-lg bg-slate-50 border border-slate-100">None</button>
-								<button type="button" data-size="small" class="overlay-size-btn px-3 py-2 text-[10px] font-bold rounded-lg bg-slate-50 border border-slate-100">Small</button>
-								<button type="button" data-size="medium" class="overlay-size-btn px-3 py-2 text-[10px] font-bold rounded-lg bg-slate-50 border border-slate-100">Medium</button>
-								<button type="button" data-size="large" class="overlay-size-btn px-3 py-2 text-[10px] font-bold rounded-lg bg-slate-50 border border-slate-100">Large</button>
+							<div class="flex justify-between items-center mb-2">
+								<span class="label-sm mb-0">Typography Size</span>
+								<span id="overlay-scale-label" class="text-xs font-bold text-accent bg-accent-light px-2 py-0.5 rounded-full">Medium</span>
+							</div>
+							<input type="range" id="overlay-scale-slider" min="0" max="100" step="1" value="50" class="w-full h-1.5 bg-slate-100 rounded-lg appearance-none cursor-pointer accent-accent" />
+							<div class="flex justify-between text-[9px] text-slate-400 mt-1 px-0.5">
+								<span>Hidden</span>
+								<span>Large</span>
 							</div>
 						</div>
 
@@ -244,23 +236,52 @@
 				</div>
 
 				<div class="space-y-4">
+					<div class="space-y-3 pb-3 border-b border-slate-100">
+						<p class="text-[10px] text-slate-400 font-medium uppercase tracking-wider">Display Text</p>
+						<div>
+							<span class="label-sm">City</span>
+							<input type="text" id="city-override-input" placeholder="Auto from search" class="input-field mt-1" />
+						</div>
+						<div>
+							<span class="label-sm">Country</span>
+							<input type="text" id="country-override-input" placeholder="Auto from search" class="input-field mt-1" />
+						</div>
+						<div>
+							<span class="label-sm">Coordinates</span>
+							<input type="text" id="coords-override-input" placeholder="Auto from lat/lon" class="input-field mt-1" />
+						</div>
+					</div>
 					<div>
 						<span class="label-sm">City Font</span>
 						<div class="relative">
 							<select id="city-font-select" class="input-field appearance-none cursor-pointer">
-								<option value="'Bebas Neue', sans-serif">Bebas Neue</option>
-								<option value="'Caveat', cursive">Caveat</option>
-								<option value="'Cormorant Garamond', serif">Cormorant Garamond</option>
-								<option value="'Dancing Script', cursive">Dancing Script</option>
-								<option value="'Inter', sans-serif">Inter</option>
-								<option value="'Lora', serif">Lora</option>
-								<option value="'Merriweather', serif">Merriweather</option>
-								<option value="'Montserrat', sans-serif">Montserrat</option>
-								<option value="'Outfit', sans-serif">Outfit</option>
-								<option value="'Playfair Display', serif">Playfair Display</option>
-								<option value="'Raleway', sans-serif">Raleway</option>
-								<option value="sans-serif">Generic Sans-Serif</option>
-								<option value="serif">Generic Serif</option>
+								<optgroup label="Latin">
+									<option value="'Bebas Neue', sans-serif">Bebas Neue</option>
+									<option value="'Caveat', cursive">Caveat</option>
+									<option value="'Cormorant Garamond', serif">Cormorant Garamond</option>
+									<option value="'Dancing Script', cursive">Dancing Script</option>
+									<option value="'Inter', sans-serif">Inter</option>
+									<option value="'Lora', serif">Lora</option>
+									<option value="'Merriweather', serif">Merriweather</option>
+									<option value="'Montserrat', sans-serif">Montserrat</option>
+									<option value="'Outfit', sans-serif">Outfit</option>
+									<option value="'Playfair Display', serif">Playfair Display</option>
+									<option value="'Raleway', sans-serif">Raleway</option>
+									<option value="sans-serif">Generic Sans-Serif</option>
+									<option value="serif">Generic Serif</option>
+								</optgroup>
+								<optgroup label="Arabic — عربي">
+									<option value="'Amiri', serif">Amiri — أميري</option>
+									<option value="'Cairo', sans-serif">Cairo — القاهرة</option>
+									<option value="'Tajawal', sans-serif">Tajawal — تجوّل</option>
+									<option value="'Scheherazade New', serif">Scheherazade — شهرزاد</option>
+									<option value="'Aref Ruqaa', serif">Aref Ruqaa — عارف رقعة</option>
+									<option value="'Reem Kufi', sans-serif">Reem Kufi — ريم كوفي</option>
+									<option value="'Mirza', serif">Mirza — ميرزا</option>
+									<option value="'El Messiri', sans-serif">El Messiri — المسيري</option>
+									<option value="'Markazi Text', serif">Markazi Text — مركزي</option>
+									<option value="'Noto Naskh Arabic', serif">Noto Naskh Arabic</option>
+								</optgroup>
 							</select>
 							<svg class="w-4 h-4 text-slate-400 absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
 								<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
@@ -272,16 +293,30 @@
 						<span class="label-sm">Country Font</span>
 						<div class="relative">
 							<select id="country-font-select" class="input-field appearance-none cursor-pointer">
-								<option value="'Caveat', cursive">Caveat</option>
-								<option value="'Inter', sans-serif">Inter</option>
-								<option value="'Lora', serif">Lora</option>
-								<option value="'Montserrat', sans-serif">Montserrat</option>
-								<option value="'Open Sans', sans-serif">Open Sans</option>
-								<option value="'Outfit', sans-serif">Outfit</option>
-								<option value="'Playfair Display', serif">Playfair Display</option>
-								<option value="'Raleway', sans-serif">Raleway</option>
-								<option value="'Roboto', sans-serif">Roboto</option>
-								<option value="sans-serif">Generic Sans-Serif</option>
+								<optgroup label="Latin">
+									<option value="'Caveat', cursive">Caveat</option>
+									<option value="'Inter', sans-serif">Inter</option>
+									<option value="'Lora', serif">Lora</option>
+									<option value="'Montserrat', sans-serif">Montserrat</option>
+									<option value="'Open Sans', sans-serif">Open Sans</option>
+									<option value="'Outfit', sans-serif">Outfit</option>
+									<option value="'Playfair Display', serif">Playfair Display</option>
+									<option value="'Raleway', sans-serif">Raleway</option>
+									<option value="'Roboto', sans-serif">Roboto</option>
+									<option value="sans-serif">Generic Sans-Serif</option>
+								</optgroup>
+								<optgroup label="Arabic — عربي">
+									<option value="'Amiri', serif">Amiri — أميري</option>
+									<option value="'Cairo', sans-serif">Cairo — القاهرة</option>
+									<option value="'Tajawal', sans-serif">Tajawal — تجوّل</option>
+									<option value="'Scheherazade New', serif">Scheherazade — شهرزاد</option>
+									<option value="'Aref Ruqaa', serif">Aref Ruqaa — عارف رقعة</option>
+									<option value="'Reem Kufi', sans-serif">Reem Kufi — ريم كوفي</option>
+									<option value="'Mirza', serif">Mirza — ميرزا</option>
+									<option value="'El Messiri', sans-serif">El Messiri — المسيري</option>
+									<option value="'Markazi Text', serif">Markazi Text — مركزي</option>
+									<option value="'Noto Naskh Arabic', serif">Noto Naskh Arabic</option>
+								</optgroup>
 							</select>
 							<svg class="w-4 h-4 text-slate-400 absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
 								<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
@@ -293,16 +328,32 @@
 						<span class="label-sm">Coordinates Font</span>
 						<div class="relative">
 							<select id="coords-font-select" class="input-field appearance-none cursor-pointer">
-								<option value="monospace">Monospace</option>
-								<option value="'Montserrat', sans-serif">Montserrat</option>
-								<option value="'Outfit', sans-serif">Outfit</option>
-								<option value="'Roboto', sans-serif">Roboto</option>
-								<option value="'Source Code Pro', monospace">Source Code Pro</option>
-								<option value="sans-serif">Generic Sans-Serif</option>
+								<optgroup label="Latin">
+									<option value="monospace">Monospace</option>
+									<option value="'Montserrat', sans-serif">Montserrat</option>
+									<option value="'Outfit', sans-serif">Outfit</option>
+									<option value="'Roboto', sans-serif">Roboto</option>
+									<option value="'Source Code Pro', monospace">Source Code Pro</option>
+									<option value="sans-serif">Generic Sans-Serif</option>
+								</optgroup>
+								<optgroup label="Arabic — عربي">
+									<option value="'Cairo', sans-serif">Cairo — القاهرة</option>
+									<option value="'Tajawal', sans-serif">Tajawal — تجوّل</option>
+									<option value="'El Messiri', sans-serif">El Messiri — المسيري</option>
+									<option value="'Noto Naskh Arabic', serif">Noto Naskh Arabic</option>
+								</optgroup>
 							</select>
 							<svg class="w-4 h-4 text-slate-400 absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
 								<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
 							</svg>
+						</div>
+					</div>
+
+					<div class="flex items-center justify-between pt-1">
+						<span class="label-sm mb-0">Text Direction</span>
+						<div class="bg-slate-100 p-0.5 rounded-lg flex">
+							<button id="dir-ltr" class="px-3 py-1 text-[10px] font-bold rounded-md transition-all">LTR</button>
+							<button id="dir-rtl" class="px-3 py-1 text-[10px] font-bold rounded-md transition-all">RTL ←</button>
 						</div>
 					</div>
 				</div>

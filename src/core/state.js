@@ -10,6 +10,7 @@ export const defaultState = {
 	cityOverride: "",
 	country: "INDONESIA",
 	countryOverride: "",
+	coordsOverride: "",
 	cityFont: "'Playfair Display', serif",
 	countryFont: "'Outfit', sans-serif",
 	coordsFont: "'Outfit', sans-serif",
@@ -21,7 +22,8 @@ export const defaultState = {
 	height: 1080,
 	isExporting: false,
 	overlayBgType: 'vignette',
-	overlaySize: 'medium',
+	overlayScale: 50,
+	textDirection: 'ltr',
 	showLabels: true,
 	renderMode: 'tile',
 	artisticTheme: 'arctic_frost',
@@ -44,6 +46,7 @@ const SAVED_KEYS = [
 	'cityOverride',
 	'country',
 	'countryOverride',
+	'coordsOverride',
 	'cityFont',
 	'countryFont',
 	'coordsFont',
@@ -54,7 +57,8 @@ const SAVED_KEYS = [
 	'width',
 	'height',
 	'overlayBgType',
-	'overlaySize',
+	'overlayScale',
+	'textDirection',
 	'showLabels',
 	'renderMode',
 	'artisticTheme',
@@ -79,6 +83,11 @@ function loadSettings() {
 		const toApply = {};
 		for (const k of SAVED_KEYS) {
 			if (k in parsed) toApply[k] = parsed[k];
+		}
+		// Migrate old overlaySize → overlayScale
+		if (!('overlayScale' in parsed) && 'overlaySize' in parsed) {
+			const map = { none: 0, small: 25, medium: 50, large: 75 };
+			toApply.overlayScale = map[parsed.overlaySize] ?? 50;
 		}
 		Object.assign(state, toApply);
 	} catch (e) {

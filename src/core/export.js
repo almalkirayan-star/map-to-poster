@@ -345,11 +345,19 @@ export async function exportToPNG(element, filename, statusElement, options = {}
 					}
 				}
 
+				const isRtl = state.textDirection === 'rtl';
 				const city = clonedDoc.querySelector('#display-city');
 				if (city) {
 					city.style.transform = 'none';
 					city.style.color = textColor;
 					city.style.fontFamily = state.cityFont;
+					if (isRtl) {
+						city.style.direction = 'rtl';
+						city.style.textTransform = 'none';
+						city.style.letterSpacing = '0';
+						city.style.paddingLeft = '0';
+						city.style.paddingRight = '0';
+					}
 				}
 
 				const country = clonedDoc.querySelector('#display-country');
@@ -357,6 +365,13 @@ export async function exportToPNG(element, filename, statusElement, options = {}
 					country.style.transform = 'none';
 					country.style.color = textColor;
 					country.style.fontFamily = state.countryFont;
+					if (isRtl) {
+						country.style.direction = 'rtl';
+						country.style.textTransform = 'none';
+						country.style.letterSpacing = '0';
+						country.style.paddingLeft = '0';
+						country.style.paddingRight = '0';
+					}
 				}
 
 				const coords = clonedDoc.querySelector('#display-coords');
@@ -364,6 +379,15 @@ export async function exportToPNG(element, filename, statusElement, options = {}
 					coords.style.transform = 'none';
 					coords.style.color = textColor;
 					coords.style.fontFamily = state.coordsFont;
+					if (state.coordsOverride && state.coordsOverride.length) {
+						coords.textContent = state.coordsOverride;
+					}
+					if (isRtl) {
+						coords.style.direction = 'rtl';
+						coords.style.letterSpacing = '0';
+						coords.style.paddingLeft = '0';
+						coords.style.paddingRight = '0';
+					}
 				}
 
 				const attr = clonedDoc.querySelector('#poster-attribution');
@@ -381,25 +405,11 @@ export async function exportToPNG(element, filename, statusElement, options = {}
 					clonedDivider.style.transform = 'none';
 					clonedDivider.style.backgroundColor = textColor;
 
-					const defaultDividerOffsets = { small: 32, medium: 40, large: 56 };
-					const opts = Object.assign({}, options || {});
-					let dividerOffset = 0;
-					if (typeof opts.dividerOffset === 'number') {
-						dividerOffset = opts.dividerOffset;
-					} else if (opts.dividerOffsets && typeof opts.dividerOffsets[state.overlaySize || 'medium'] === 'number') {
-						dividerOffset = opts.dividerOffsets[state.overlaySize || 'medium'];
-					} else {
-						const sizeKey = state.overlaySize || 'medium';
-						dividerOffset = defaultDividerOffsets[sizeKey] || 0;
-					}
+					const scalePct = (state.overlayScale ?? 50) / 100;
+					const dividerOffset = Math.round(24 + 40 * scalePct);
 
 					if (dividerOffset && city) {
-						if (dividerOffset > 0) {
-							city.style.marginBottom = dividerOffset + 'px';
-						} else {
-							clonedDivider.style.marginTop = dividerOffset + 'px';
-						}
-
+						city.style.marginBottom = dividerOffset + 'px';
 						clonedDivider.style.marginBottom = Math.round(dividerOffset * 0.2) + 'px';
 					}
 				}
