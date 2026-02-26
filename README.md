@@ -10,6 +10,31 @@ MapToPoster JS is a client-side web application designed to generate high-resolu
 
 ![MapToPoster JS Preview](public/screenshot.webp)
 
+## ✨ Changes in This Fork
+
+This fork extends the original [MapToPoster JS](https://github.com/dimartarmizi/map-to-poster) with the following additions:
+
+### Arabic / RTL Support
+- **10 Arabic fonts** added via Google Fonts: Amiri, Cairo, Tajawal, Scheherazade New, Aref Ruqaa, Reem Kufi, Mirza, El Messiri, Markazi Text, Noto Naskh Arabic.
+- All three font selectors (City, Country, Coordinates) now include an **Arabic — عربي** optgroup.
+- **Text Direction toggle** (LTR / RTL) in the Typography section. In RTL mode, `text-transform`, `letter-spacing`, and padding are stripped so Arabic script renders correctly — both in the live preview and in the exported PNG.
+
+### Coordinates Override
+- New **Coordinates** free-text input in the Typography section lets you type any string (e.g. `٢٤°٤١′ ش — ٤٦°٤٣′ ش`) instead of the auto-generated decimal coordinates.
+
+### Continuous Typography Size Slider
+- The four-button Overlay Size selector (None / Small / Medium / Large) is replaced by a **continuous 0–100 slider**, giving fine-grained control over the overlay text scale.
+- A labelled badge (Hidden / XS / Small / Medium / Large / XL) reflects the current position.
+- Backwards-compatible: existing saved settings using the old `overlaySize` field are automatically migrated to the new `overlayScale` value on load.
+
+### Fractional Zoom
+- The Perspective Zoom slider now uses **step 0.1** (was step 1), enabling sub-integer zoom levels supported by both Leaflet and MapLibre GL.
+
+### Display Text Reorganization
+- City and Country override inputs moved from the **Define Location** section into a new **Display Text** group at the top of the **Typography** section, alongside the new Coordinates override.
+
+---
+
 ## 🚀 Key Features
 
 - **Dual Rendering Engine**: 
