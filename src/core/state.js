@@ -24,17 +24,29 @@ export const defaultState = {
 	overlaySize: 'medium',
 	showLabels: true,
 	renderMode: 'tile',
-	artisticTheme: 'arctic_frost',
+	artisticTheme: 'cyber_noir',
 	matEnabled: false,
 	matWidth: 40,
 	matShowBorder: true,
 	matBorderWidth: 1,
 	matBorderOpacity: 1,
 	showMarker: false,
-	markerLat: -6.2088,
-	markerLon: 106.8456,
+	markers: [
+		{ lat: -6.2088, lon: 106.8456 }
+	],
 	markerIcon: 'pin',
 	markerSize: 1,
+	showRoute: false,
+	routeStartLat: -6.2088,
+	routeStartLon: 106.8456,
+	routeEndLat: -6.2150,
+	routeEndLon: 106.8550,
+	routeGeometry: [],
+	routeViaPoints: [],
+	overlayX: 0.5,
+	overlayY: 0.85,
+	showCountry: true,
+	showCoords: true,
 };
 
 export const state = { ...defaultState };
@@ -64,10 +76,19 @@ const SAVED_KEYS = [
 	'matBorderWidth',
 	'matBorderOpacity',
 	'showMarker',
-	'markerLat',
-	'markerLon',
+	'markers',
 	'markerIcon',
-	'markerSize'
+	'markerSize',
+	'showRoute',
+	'routeStartLat',
+	'routeStartLon',
+	'routeEndLat',
+	'routeEndLon',
+	'routeViaPoints',
+	'overlayX',
+	'overlayY',
+	'showCountry',
+	'showCoords'
 ];
 
 function loadSettings() {
@@ -118,5 +139,5 @@ export function getSelectedTheme() {
 }
 
 export function getSelectedArtisticTheme() {
-	return artisticThemes[state.artisticTheme] || artisticThemes.arctic_frost;
+	return artisticThemes[state.artisticTheme] || artisticThemes.cyber_noir;
 }

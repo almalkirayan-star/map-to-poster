@@ -1,25 +1,8 @@
 import html2canvas from 'html2canvas';
 import { getMapInstance, getArtisticMapInstance } from '../map/map-init.js';
 import { state, getSelectedTheme, getSelectedArtisticTheme } from './state.js';
+import { markerIcons as markerIcons } from './marker-icons.js';
 import { hexToRgba } from './utils.js';
-
-const MARKER_ICONS_EXPORT = {
-	pin: `<svg width="100" height="100" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" fill="currentColor">
-			<path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z" />
-		</svg>`,
-	circle: `<svg width="100" height="100" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" fill="currentColor">
-			<path fill-rule="evenodd" clip-rule="evenodd" d="M12 4C7.58172 4 4 7.58172 4 12C4 16.4183 7.58172 20 12 20C16.4183 20 20 16.4183 20 12C20 7.58172 16.4183 4 12 4ZM12 9C10.3431 9 9 10.3431 9 12C9 13.6569 10.3431 15 12 15C13.6569 15 15 13.6569 15 12C15 10.3431 13.6569 9 12 9Z" />
-		</svg>`,
-	heart: `<svg width="100" height="100" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" fill="currentColor">
-			<path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
-		</svg>`,
-	star: `<svg width="100" height="100" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" fill="currentColor">
-			<path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z" />
-		</svg>`,
-	none: `<svg width="100" height="100" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" fill="currentColor">
-			<circle cx="12" cy="12" r="2" />
-		</svg>`
-};
 
 function project(lat, lon, scale) {
 	const siny = Math.sin(lat * Math.PI / 180);
@@ -54,9 +37,16 @@ async function captureMapSnapshot() {
 			try {
 				const originalWidth = artisticContainer.style.width;
 				const originalHeight = artisticContainer.style.height;
+				const originalWidthPx = artisticContainer.offsetWidth;
 
 				artisticContainer.style.width = `${effectiveWidth}px`;
 				artisticContainer.style.height = `${effectiveHeight}px`;
+
+				const routeLayers = ['route-line', 'route-line-casing', 'route-line-glow'];
+				routeLayers.forEach(l => {
+					if (artisticMap.getLayer(l)) artisticMap.setLayoutProperty(l, 'visibility', 'none');
+				});
+
 				artisticMap.resize();
 
 				await new Promise(resolve => {
@@ -70,23 +60,55 @@ async function captureMapSnapshot() {
 				const mapCanvas = artisticMap.getCanvas();
 				ctx.drawImage(mapCanvas, 0, 0, canvas.width, canvas.height);
 
-				if (state.showMarker) {
+				const scaleFactor = effectiveWidth / (originalWidthPx || 500);
+
+				if (state.showMarker && state.markers && state.markers.length > 0) {
 					const zoom = artisticMap.getZoom();
 					const center = artisticMap.getCenter();
 					const scale = Math.pow(2, zoom) * 512;
 					const centerPoint = project(center.lat, center.lng, scale);
-					const markerPoint = project(state.markerLat, state.markerLon, scale);
-
-					const x = (canvas.width / 2) + (markerPoint.x - centerPoint.x);
-					const y = (canvas.height / 2) + (markerPoint.y - centerPoint.y);
 
 					const theme = getSelectedArtisticTheme();
-					const color = theme.road_primary || theme.text || '#0f172a';
+					const color = theme.route || '#EF4444';
 
-					await drawMarkerToCtx(ctx, x, y, color);
+					for (const markerData of state.markers) {
+						const markerPoint = project(markerData.lat, markerData.lon, scale);
+						const x = (canvas.width / 2) + (markerPoint.x - centerPoint.x);
+						const y = (canvas.height / 2) + (markerPoint.y - centerPoint.y);
+						await drawMarkerToCtx(ctx, x, y, color);
+					}
+				}
+
+				if (state.showRoute) {
+					const zoom = artisticMap.getZoom();
+					const center = artisticMap.getCenter();
+					const scale = Math.pow(2, zoom) * 512;
+					const centerPoint = project(center.lat, center.lng, scale);
+
+					const theme = getSelectedArtisticTheme();
+					const color = theme.route || '#EF4444';
+					const themeBg = theme.bg || '#ffffff';
+
+					const geometry = (state.routeGeometry && state.routeGeometry.length > 0)
+						? state.routeGeometry
+						: [[state.routeStartLon, state.routeStartLat], [state.routeEndLon, state.routeEndLat]];
+
+					const points = geometry.map(c => {
+						const p = project(c[1], c[0], scale);
+						return {
+							x: (canvas.width / 2) + (p.x - centerPoint.x),
+							y: (canvas.height / 2) + (p.y - centerPoint.y)
+						};
+					});
+
+					drawComplexRouteToCtx(ctx, points, color, themeBg, scaleFactor);
 				}
 
 				const data = canvas.toDataURL('image/png');
+
+				routeLayers.forEach(l => {
+					if (artisticMap.getLayer(l)) artisticMap.setLayoutProperty(l, 'visibility', 'visible');
+				});
 
 				artisticContainer.style.width = originalWidth;
 				artisticContainer.style.height = originalHeight;
@@ -118,21 +140,49 @@ async function captureMapSnapshot() {
 				}
 			});
 
-			if (state.showMarker) {
+			if (state.showMarker && state.markers && state.markers.length > 0) {
 				const map = getMapInstance();
 				const zoom = map.getZoom();
 				const center = map.getCenter();
 				const scaleMap = Math.pow(2, zoom) * 256;
 				const centerPoint = project(center.lat, center.lng, scaleMap);
-				const markerPoint = project(state.markerLat, state.markerLon, scaleMap);
-
-				const x = (canvas.width / 2) + (markerPoint.x - centerPoint.x);
-				const y = (canvas.height / 2) + (markerPoint.y - centerPoint.y);
 
 				const theme = getSelectedTheme();
-				const color = theme.text || theme.textColor || '#0f172a';
+				const color = theme.route || '#EF4444';
 
-				await drawMarkerToCtx(ctx, x, y, color);
+				for (const markerData of state.markers) {
+					const markerPoint = project(markerData.lat, markerData.lon, scaleMap);
+					const x = (canvas.width / 2) + (markerPoint.x - centerPoint.x);
+					const y = (canvas.height / 2) + (markerPoint.y - centerPoint.y);
+					await drawMarkerToCtx(ctx, x, y, color);
+				}
+			}
+
+			if (state.showRoute) {
+				const map = getMapInstance();
+				const zoom = map.getZoom();
+				const center = map.getCenter();
+				const scaleMap = Math.pow(2, zoom) * 256;
+				const centerPoint = project(center.lat, center.lng, scaleMap);
+
+				const theme = getSelectedTheme();
+				const themeBg = theme.background || '#ffffff';
+				const routeColor = theme.route || '#EF4444';
+
+				const via = state.routeViaPoints || [];
+				const geometry = (state.routeGeometry && state.routeGeometry.length > 0)
+					? state.routeGeometry
+					: [[state.routeStartLon, state.routeStartLat], ...via.map(p => [p.lon, p.lat]), [state.routeEndLon, state.routeEndLat]];
+
+				const points = geometry.map(c => {
+					const p = project(c[1], c[0], scaleMap);
+					return {
+						x: (canvas.width / 2) + (p.x - centerPoint.x),
+						y: (canvas.height / 2) + (p.y - centerPoint.y)
+					};
+				});
+
+				drawComplexRouteToCtx(ctx, points, routeColor, themeBg, scaleFactor);
 			}
 
 			return canvas.toDataURL('image/png');
@@ -143,12 +193,63 @@ async function captureMapSnapshot() {
 	return null;
 }
 
+function drawComplexRouteToCtx(ctx, points, color, themeBg = '#ffffff', scaleFactor = 1) {
+	if (!points || points.length < 2) return;
+
+	const mainWidth = 4 * scaleFactor;
+	const casingWidth = 9 * scaleFactor;
+
+	ctx.beginPath();
+	ctx.moveTo(points[0].x, points[0].y);
+	for (let i = 1; i < points.length; i++) {
+		ctx.lineTo(points[i].x, points[i].y);
+	}
+	ctx.strokeStyle = themeBg;
+	ctx.lineWidth = casingWidth;
+	ctx.lineCap = 'round';
+	ctx.lineJoin = 'round';
+	ctx.stroke();
+
+	ctx.beginPath();
+	ctx.moveTo(points[0].x, points[0].y);
+	for (let i = 1; i < points.length; i++) {
+		ctx.lineTo(points[i].x, points[i].y);
+	}
+	ctx.strokeStyle = color;
+	ctx.lineWidth = mainWidth;
+	ctx.lineCap = 'round';
+	ctx.lineJoin = 'round';
+	ctx.stroke();
+
+	const drawPoint = (x, y, label) => {
+		const dotSize = 12 * scaleFactor;
+		ctx.beginPath();
+		ctx.arc(x, y, dotSize, 0, Math.PI * 2);
+		ctx.fillStyle = '#ffffff';
+		ctx.fill();
+		ctx.strokeStyle = '#0f172a';
+		ctx.lineWidth = 1.5 * scaleFactor;
+		ctx.stroke();
+
+		ctx.fillStyle = '#0f172a';
+		ctx.font = `bold ${10 * scaleFactor}px sans-serif`;
+		ctx.textAlign = 'center';
+		ctx.textBaseline = 'middle';
+		ctx.fillText(label, x, y);
+	};
+	drawPoint(points[0].x, points[0].y, 'A');
+	drawPoint(points[points.length - 1].x, points[points.length - 1].y, 'B');
+
+	drawPoint(points[0].x, points[0].y, 'A');
+	drawPoint(points[points.length - 1].x, points[points.length - 1].y, 'B');
+}
+
 async function drawMarkerToCtx(ctx, x, y, color) {
 	const { state } = await import('./state.js');
 	const iconType = state.markerIcon || 'pin';
 	const baseSize = 40;
 	const size = Math.round(baseSize * (state.markerSize || 1));
-	const svgString = MARKER_ICONS_EXPORT[iconType] || MARKER_ICONS_EXPORT.pin;
+	const svgString = markerIcons[iconType] || markerIcons.pin;
 	const svg = svgString
 		.replace('currentColor', color)
 		.replace('width="100"', `width="${size}"`)
@@ -172,9 +273,6 @@ async function drawMarkerToCtx(ctx, x, y, color) {
 export async function exportToPNG(element, filename, statusElement, options = {}) {
 	if (statusElement) statusElement.classList.remove('hidden');
 
-	const originalTransform = element.style.transform;
-	const originalTransition = element.style.transition;
-
 	try {
 		const snapshot = await captureMapSnapshot();
 		const targetWidth = state.width;
@@ -184,7 +282,6 @@ export async function exportToPNG(element, filename, statusElement, options = {}
 			try { await document.fonts.ready; } catch (e) { }
 		}
 
-		const posterScalerEl = document.getElementById('poster-scaler');
 		const posterContainerEl = document.getElementById('poster-container');
 		const logicalContainerWidth = posterContainerEl ? (posterContainerEl.offsetWidth || targetWidth) : targetWidth;
 		const logicalContainerHeight = posterContainerEl ? (posterContainerEl.offsetHeight || targetHeight) : targetHeight;
@@ -297,12 +394,19 @@ export async function exportToPNG(element, filename, statusElement, options = {}
 						vignette.style.pointerEvents = 'none';
 						vignette.style.zIndex = '5';
 
-						if (state.overlayBgType === 'vignette') {
+						const bgType = state.overlayBgType || 'vignette';
+						if (bgType === 'vignette') {
 							vignette.style.display = 'block';
 							vignette.style.opacity = '1';
 							const colorSolid = hexToRgba(themeColor, 1);
 							const colorTrans = hexToRgba(themeColor, 0);
 							vignette.style.background = `linear-gradient(to bottom, ${colorSolid} 0%, ${colorSolid} 3%, ${colorTrans} 20%, ${colorTrans} 80%, ${colorSolid} 97%, ${colorSolid} 100%)`;
+						} else if (bgType === 'radial') {
+							vignette.style.display = 'block';
+							vignette.style.opacity = '1';
+							const colorSolid = hexToRgba(themeColor, 1);
+							const colorTrans = hexToRgba(themeColor, 0);
+							vignette.style.background = `radial-gradient(circle, ${colorTrans} 0%, ${colorTrans} 20%, ${hexToRgba(themeColor, 0.4)} 70%, ${colorSolid} 100%)`;
 						} else {
 							vignette.style.display = 'none';
 						}
@@ -311,23 +415,32 @@ export async function exportToPNG(element, filename, statusElement, options = {}
 
 				const overlay = clonedDoc.querySelector('#poster-overlay');
 				if (overlay) {
-					overlay.style.transform = 'none';
 					overlay.style.position = 'absolute';
-
-					const matEnabled = state.matEnabled;
-					const matWidthLogical = matEnabled ? (state.matWidth / scale) : 0;
-					const liftOffset = 20 / scale;
-
-					if (matEnabled) {
-						overlay.style.left = `${matWidthLogical}px`;
-						overlay.style.right = `${matWidthLogical}px`;
-						overlay.style.bottom = `${matWidthLogical + liftOffset}px`;
-					} else {
-						overlay.style.left = '0';
-						overlay.style.right = '0';
-						overlay.style.bottom = `${liftOffset}px`;
-					}
+					overlay.style.right = '';
+					overlay.style.bottom = '';
+					overlay.style.transform = 'translate(-50%, -50%)';
+					overlay.style.maxWidth = '90%';
+					overlay.style.width = '';
 					overlay.style.zIndex = '10';
+
+					const overlayX = state.overlayX !== undefined ? state.overlayX : 0.5;
+					const overlayY = state.overlayY !== undefined ? state.overlayY : 0.85;
+
+					overlay.style.left = `${overlayX * 100}%`;
+					overlay.style.top = `${overlayY * 100}%`;
+					{
+						const EDGE = 8;
+						const cW = logicalContainerWidth;
+						const cH = logicalContainerHeight;
+						const oW = overlay.offsetWidth;
+						const oH = overlay.offsetHeight;
+						if (cW > 0 && cH > 0 && oW > 0 && oH > 0) {
+							const cx = Math.max((oW / 2 + EDGE) / cW, Math.min(1 - (oW / 2 + EDGE) / cW, overlayX));
+							const cy = Math.max((oH / 2 + EDGE) / cH, Math.min(1 - (oH / 2 + EDGE) / cH, overlayY));
+							overlay.style.left = `${cx * 100}%`;
+							overlay.style.top = `${cy * 100}%`;
+						}
+					}
 
 					const clonedOverlayBg = clonedDoc.querySelector('.overlay-bg');
 					if (clonedOverlayBg && clonedContainer) {
@@ -357,6 +470,7 @@ export async function exportToPNG(element, filename, statusElement, options = {}
 					country.style.transform = 'none';
 					country.style.color = textColor;
 					country.style.fontFamily = state.countryFont;
+					if (state.showCountry === false) country.style.display = 'none';
 				}
 
 				const coords = clonedDoc.querySelector('#display-coords');
@@ -364,6 +478,7 @@ export async function exportToPNG(element, filename, statusElement, options = {}
 					coords.style.transform = 'none';
 					coords.style.color = textColor;
 					coords.style.fontFamily = state.coordsFont;
+					if (state.showCoords === false) coords.style.display = 'none';
 				}
 
 				const attr = clonedDoc.querySelector('#poster-attribution');
@@ -380,6 +495,9 @@ export async function exportToPNG(element, filename, statusElement, options = {}
 				if (clonedDivider) {
 					clonedDivider.style.transform = 'none';
 					clonedDivider.style.backgroundColor = textColor;
+					if (state.showCountry === false && state.showCoords === false) {
+						clonedDivider.style.display = 'none';
+					}
 
 					const defaultDividerOffsets = { small: 32, medium: 40, large: 56 };
 					const opts = Object.assign({}, options || {});
